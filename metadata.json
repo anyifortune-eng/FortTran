@@ -1,0 +1,6 @@
+{
+  "name": "FortTran",
+  "description": "Real-time secure messaging, voice & video calls, polls, and built-in FortTran AI.",
+  "requestFramePermissions": ["camera", "microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

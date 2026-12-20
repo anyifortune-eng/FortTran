@@ -1,0 +1,173 @@
+:root,
+[data-theme='light'] {
+  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+  --font-sans: 'DM Sans', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Default Light — Warm Alabaster & Terracotta (Claude-inspired editorial minimalism) */
+  --bg-primary: #FAF9F5;
+  --bg-app: #FAF9F5;
+  --bg-sidebar: #F3F1EC;
+  --surface-rail: #ECE9E2;
+  --surface-panel: rgba(250, 249, 245, 0.94);
+  --surface-elevated: #FFFFFF;
+  --surface-subtle: rgba(31, 30, 29, 0.048);
+  --surface-selected: rgba(217, 119, 87, 0.13);
+  --border-hairline: rgba(0, 0, 0, 0.07);
+
+  --text-primary: #1F1E1D;
+  --text-secondary: #5E5B56;
+  --text-muted: #827D76;
+
+  --accent: #D97757;
+  --accent-hover: #C46546;
+  --accent-soft: rgba(217, 119, 87, 0.12);
+  --accent-text: #B85636;
+
+  --bubble-sent: #E8E3D9;
+  --bubble-sent-text: #1F1E1D;
+  --bubble-sent-muted: rgba(31, 30, 29, 0.65);
+  --bubble-sent-chip: rgba(31, 30, 29, 0.075);
+  --bubble-sent-link: #B85636;
+  --bubble-sent-tick-read: #D97757;
+  --bubble-received: #FFFFFF;
+  --bubble-recv: #FFFFFF;
+  --chat-wallpaper-base: #FAF9F5;
+  --chat-doodle-color: 31, 30, 29;
+}
+
+.dark,
+[data-theme='dark'] {
+  /* Dark — Warm Espresso & Bronze */
+  --bg-primary: #191817;
+  --bg-app: #191817;
+  --bg-sidebar: #22201E;
+  --surface-rail: #1E1C1A;
+  --surface-panel: rgba(34, 32, 30, 0.95);
+  --surface-elevated: #2B2926;
+  --surface-subtle: rgba(255, 255, 255, 0.065);
+  --surface-selected: rgba(224, 138, 107, 0.16);
+  --border-hairline: rgba(255, 255, 255, 0.085);
+
+  --text-primary: #ECEAE4;
+  --text-secondary: #B0ABA2;
+  --text-muted: #858078;
+
+  --accent: #E08A6B;
+  --accent-hover: #CC7758;
+  --accent-soft: rgba(224, 138, 107, 0.16);
+  --accent-text: #F0A58A;
+
+  --bubble-sent: #3A302A;
+  --bubble-sent-text: #F4EFEA;
+  --bubble-sent-muted: rgba(244, 239, 234, 0.72);
+  --bubble-sent-chip: rgba(255, 255, 255, 0.12);
+  --bubble-sent-link: #F5B59B;
+  --bubble-sent-tick-read: #F0A58A;
+  --bubble-received: #2B2926;
+  --bubble-recv: #2B2926;
+  --chat-wallpaper-base: #191817;
+  --chat-doodle-color: 236, 234, 228;
+}
+
+.dark[data-theme='midnight'],
+[data-theme='midnight'] {
+  /* Midnight Blue — Deep Navy & Sky Cobalt */
+  --bg-primary: #060D1A;
+  --bg-app: #060D1A;
+  --bg-sidebar: #0A1526;
+  --surface-rail: #081120;
+  --surface-panel: rgba(10, 21, 38, 0.96);
+  --surface-elevated: #102038;
+  --surface-subtle: rgba(148, 197, 255, 0.08);
+  --surface-selected: rgba(56, 189, 248, 0.18);
+  --border-hairline: rgba(148, 197, 255, 0.11);
+
+  --text-primary: #F0F6FF;
+  --text-secondary: #9DB5D6;
+  --text-muted: #6A85A8;
+
+  --accent: #2563EB;
+  --accent-hover: #1D4ED8;
+  --accent-soft: rgba(56, 189, 248, 0.16);
+  --accent-text: #7DD3FC;
+
+  --bubble-sent: #1D4ED8;
+  --bubble-sent-text: #F8FAFC;
+  --bubble-sent-muted: rgba(248, 250, 252, 0.8);
+  --bubble-sent-chip: rgba(255, 255, 255, 0.18);
+  --bubble-sent-link: #DCE6FF;
+  --bubble-sent-tick-read: #93C5FD;
+  --bubble-received: #11223B;
+  --bubble-recv: #11223B;
+  --chat-wallpaper-base: #071020;
+  --chat-doodle-color: 186, 230, 253;
+}
+
+.dark[data-theme='amoled'],
+[data-theme='amoled'] {
+  /* AMOLED Black — Pure Pitch OLED */
+  --bg-primary: #000000;
+  --bg-app: #000000;
+  --bg-sidebar: #070709;
+  --surface-rail: #040405;
+  --surface-panel: rgba(8, 8, 11, 0.98);
+  --surface-elevated: #121318;
+  --surface-subtle: rgba(255, 255, 255, 0.07);
+  --surface-selected: rgba(96, 165, 250, 0.18);
+  --border-hairline: rgba(255, 255, 255, 0.1);
+
+  --text-primary: #FAFAFA;
+  --text-secondary: #A1A1AA;
+  --text-muted: #71717A;
+
+  --accent: #3B82F6;
+  --accent-hover: #2563EB;
+  --accent-soft: rgba(59, 130, 246, 0.18);
+  --accent-text: #93C5FD;
+
+  --bubble-sent: #1E40AF;
+  --bubble-sent-text: #FFFFFF;
+  --bubble-sent-muted: rgba(255, 255, 255, 0.8);
+  --bubble-sent-chip: rgba(255, 255, 255, 0.18);
+  --bubble-sent-link: #DCE6FF;
+  --bubble-sent-tick-read: #93C5FD;
+  --bubble-received: #14161D;
+  --bubble-recv: #14161D;
+  --chat-wallpaper-base: #000000;
+  --chat-doodle-color: 212, 212, 216;
+}
+
+.dark[data-theme='forest'],
+[data-theme='forest'] {
+  /* Emerald Forest — Optional Botanical Theme */
+  --bg-primary: #071411;
+  --bg-app: #071411;
+  --bg-sidebar: #0B1D18;
+  --surface-rail: #081814;
+  --surface-panel: rgba(11, 29, 24, 0.96);
+  --surface-elevated: #112A23;
+  --surface-subtle: rgba(255, 255, 255, 0.065);
+  --surface-selected: rgba(16, 185, 129, 0.18);
+  --border-hairline: rgba(167, 243, 208, 0.1);
+
+  --text-primary: #ECFDF5;
+  --text-secondary: #A7C7BC;
+  --text-muted: #6E9487;
+
+  --accent: #059669;
+  --accent-hover: #047857;
+  --accent-soft: rgba(16, 185, 129, 0.18);
+  --accent-text: #6EE7B7;
+
+  --bubble-sent: #065F46;
+  --bubble-sent-text: #F0FDF4;
+  --bubble-sent-muted: rgba(240, 253, 244, 0.8);
+  --bubble-sent-chip: rgba(255, 255, 255, 0.18);
+  --bubble-sent-link: #A7F3D0;
+  --bubble-sent-tick-read: #6EE7B7;
+  --bubble-received: #122B24;
+  --bubble-recv: #122B24;
+  --chat-wallpaper-base: #081613;
+  --chat-doodle-color: 167, 243, 208;
+}

@@ -1,0 +1,1045 @@
+{
+  "entities": {
+    "PublicProfile": {
+      "title": "PublicProfile",
+      "description": "Public non-PII profile information, privacy visibility flags, E2EE public key, and moderation status.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 65000
+        },
+        "about": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "isOnline": {
+          "type": "boolean"
+        },
+        "lastSeen": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "publicKey": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "accountStatus": {
+          "type": "string",
+          "enum": ["active", "suspended"]
+        },
+        "warningCount": {
+          "type": "number"
+        },
+        "isVerified": {
+          "type": "boolean"
+        },
+        "privacyLastSeen": {
+          "type": "string",
+          "enum": ["everyone", "contacts", "nobody"]
+        },
+        "privacyPhoto": {
+          "type": "string",
+          "enum": ["everyone", "contacts", "nobody"]
+        },
+        "privacyAbout": {
+          "type": "string",
+          "enum": ["everyone", "contacts", "nobody"]
+        },
+        "privacyStatus": {
+          "type": "string",
+          "enum": ["everyone", "contacts", "nobody"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "handle", "photoURL", "about", "isOnline", "lastSeen", "createdAt", "updatedAt"]
+    },
+    "PrivateUser": {
+      "title": "PrivateUser",
+      "description": "PII-isolated private user settings, email, and phone record.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "phoneNumber": {
+          "type": "string",
+          "maxLength": 24
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["light", "dark"]
+        },
+        "settings": {
+          "type": "object"
+        },
+        "accountStatus": {
+          "type": "string",
+          "enum": ["active", "suspended"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "phoneNumber", "theme", "createdAt", "updatedAt"]
+    },
+    "PhoneIndex": {
+      "title": "PhoneIndex",
+      "description": "Maps a SHA-256 hashed E.164 phone number to a user UID without exposing raw phone PII.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "createdAt"]
+    },
+    "HandleIndex": {
+      "title": "HandleIndex",
+      "description": "Maps a unique lowercase handle to a user UID for direct lookup.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "createdAt"]
+    },
+    "ContactEntry": {
+      "title": "ContactEntry",
+      "description": "Saved contact entry in a user's personal address book.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "contactUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "handle": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 32,
+          "pattern": "^[a-z0-9_]+$"
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 65000
+        },
+        "about": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["ownerId", "contactUid", "displayName", "handle", "photoURL", "about", "createdAt"]
+    },
+    "Chat": {
+      "title": "Chat",
+      "description": "Chat room metadata for self, direct, and group conversations.",
+      "type": "object",
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": ["self", "direct", "group"]
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 65000
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "lastMessageId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "lastMessageText": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "lastMessageSenderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "lastMessageSenderName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "lastMessageAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "pinnedMessageId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "pinnedMessageText": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "pinnedMessageSender": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "disappearingTimerSec": {
+          "type": "number"
+        },
+        "adminOnly": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["type", "title", "description", "photoURL", "createdBy", "lastMessageId", "lastMessageText", "lastMessageSenderId", "lastMessageSenderName", "lastMessageAt", "createdAt", "updatedAt"]
+    },
+    "ChatMember": {
+      "title": "ChatMember",
+      "description": "Membership, role, read receipt, and typing state for a chat participant.",
+      "type": "object",
+      "properties": {
+        "chatId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "role": {
+          "type": "string",
+          "enum": ["admin", "member"]
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 65000
+        },
+        "isTyping": {
+          "type": "boolean"
+        },
+        "typingUpdatedAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "lastReadAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "joinedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["chatId", "uid", "role", "displayName", "photoURL", "isTyping", "typingUpdatedAt", "lastReadAt", "joinedAt"]
+    },
+    "InboxItem": {
+      "title": "InboxItem",
+      "description": "User-scoped conversation summary in the sidebar inbox.",
+      "type": "object",
+      "properties": {
+        "chatId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "type": {
+          "type": "string",
+          "enum": ["self", "direct", "group"]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 65000
+        },
+        "peerUid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "lastMessageText": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "lastMessageSenderId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "lastMessageSenderName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "lastMessageType": {
+          "type": "string",
+          "enum": ["text", "poll", "image", "audio", "call", "system"]
+        },
+        "lastMessageAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "unreadCount": {
+          "type": "number"
+        },
+        "isPinned": {
+          "type": "boolean"
+        },
+        "isMuted": {
+          "type": "boolean"
+        },
+        "isArchived": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["chatId", "ownerId", "type", "title", "photoURL", "peerUid", "lastMessageText", "lastMessageSenderId", "lastMessageSenderName", "lastMessageType", "lastMessageAt", "unreadCount", "isPinned", "isMuted", "isArchived", "createdAt", "updatedAt"]
+    },
+    "Message": {
+      "title": "Message",
+      "description": "Individual message, reply, poll, voice note, image, or E2EE ciphertext inside a chat.",
+      "type": "object",
+      "properties": {
+        "chatId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "senderName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "senderPhotoURL": {
+          "type": "string",
+          "maxLength": 65000
+        },
+        "type": {
+          "type": "string",
+          "enum": ["text", "poll", "image", "audio", "call", "system"]
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "isEncrypted": {
+          "type": "boolean"
+        },
+        "ciphertext": {
+          "type": "string",
+          "maxLength": 12000
+        },
+        "iv": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "mediaUrl": {
+          "type": "string",
+          "maxLength": 260000
+        },
+        "mediaMime": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "mediaDuration": {
+          "type": "number"
+        },
+        "replyToId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "replyToSenderName": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "replyToText": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "pollQuestion": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "pollOptions": {
+          "type": "array"
+        },
+        "pollVotes": {
+          "type": "object"
+        },
+        "reactions": {
+          "type": "object"
+        },
+        "starredBy": {
+          "type": "object"
+        },
+        "isEdited": {
+          "type": "boolean"
+        },
+        "isDeleted": {
+          "type": "boolean"
+        },
+        "isForwarded": {
+          "type": "boolean"
+        },
+        "expiresAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["chatId", "senderId", "senderName", "senderPhotoURL", "type", "text", "replyToId", "replyToSenderName", "replyToText", "pollQuestion", "pollOptions", "pollVotes", "reactions", "starredBy", "isEdited", "isDeleted", "createdAt", "updatedAt"]
+    },
+    "CallSession": {
+      "title": "CallSession",
+      "description": "WebRTC voice or video call signaling and call history record.",
+      "type": "object",
+      "properties": {
+        "callId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "chatId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "callerUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "callerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "callerPhotoURL": {
+          "type": "string",
+          "maxLength": 65000
+        },
+        "calleeUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "calleeName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "calleePhotoURL": {
+          "type": "string",
+          "maxLength": 65000
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["voice", "video"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["ringing", "active", "ended", "declined", "missed"]
+        },
+        "offerSdp": {
+          "type": "string",
+          "maxLength": 16000
+        },
+        "answerSdp": {
+          "type": "string",
+          "maxLength": 16000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["callId", "chatId", "callerUid", "callerName", "callerPhotoURL", "calleeUid", "calleeName", "calleePhotoURL", "kind", "status", "offerSdp", "answerSdp", "createdAt", "updatedAt"]
+    },
+    "CallCandidate": {
+      "title": "CallCandidate",
+      "description": "WebRTC ICE candidate exchanged during a call session.",
+      "type": "object",
+      "properties": {
+        "candidate": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "sdpMid": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "sdpMLineIndex": {
+          "type": "number"
+        },
+        "senderUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["candidate", "sdpMid", "sdpMLineIndex", "senderUid", "createdAt"]
+    },
+    "AbuseReport": {
+      "title": "AbuseReport",
+      "description": "User-submitted safety/abuse report with client-decrypted context snippet.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "reporterUid": { "type": "string", "maxLength": 128 },
+        "reporterName": { "type": "string", "maxLength": 60 },
+        "reportedUid": { "type": "string", "maxLength": 128 },
+        "reportedName": { "type": "string", "maxLength": 60 },
+        "chatId": { "type": "string", "maxLength": 128 },
+        "messageId": { "type": "string", "maxLength": 128 },
+        "reason": { "type": "string", "enum": ["spam", "harassment", "impersonation", "scam_fraud", "inappropriate_content", "other"] },
+        "details": { "type": "string", "maxLength": 1000 },
+        "evidence": { "type": "array" },
+        "status": { "type": "string", "enum": ["open", "dismissed", "warned", "banned"] },
+        "reviewedBy": { "type": "string", "maxLength": 160 },
+        "resolutionNotes": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "reporterUid", "reporterName", "reportedUid", "reportedName", "chatId", "messageId", "reason", "details", "evidence", "status", "reviewedBy", "resolutionNotes", "createdAt", "updatedAt"]
+    },
+    "AdminRole": {
+      "title": "AdminRole",
+      "description": "Authorized system administrator marker.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string", "maxLength": 128 },
+        "email": { "type": "string", "maxLength": 160 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "createdAt"]
+    },
+    "RevokedAdmin": {
+      "title": "RevokedAdmin",
+      "description": "Revocation marker created by a primary admin to remove a secondary admin's access.",
+      "type": "object",
+      "properties": {
+        "email": { "type": "string", "minLength": 3, "maxLength": 160 },
+        "revokedBy": { "type": "string", "minLength": 1, "maxLength": 160 },
+        "revokedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["email", "revokedBy", "revokedAt"]
+    },
+    "SystemAnnouncement": {
+      "title": "SystemAnnouncement",
+      "description": "Platform-wide maintenance or status banner.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "title": { "type": "string", "maxLength": 100 },
+        "body": { "type": "string", "maxLength": 1000 },
+        "severity": { "type": "string", "enum": ["info", "warning", "critical"] },
+        "active": { "type": "boolean" },
+        "createdBy": { "type": "string", "maxLength": 128 },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "title", "body", "severity", "active", "createdBy", "createdAt", "updatedAt"]
+    },
+    "AdminAuditLog": {
+      "title": "AdminAuditLog",
+      "description": "Immutable compliance & moderation audit log.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128 },
+        "adminUid": { "type": "string", "maxLength": 128 },
+        "adminEmail": { "type": "string", "maxLength": 160 },
+        "action": { "type": "string", "maxLength": 80 },
+        "targetUid": { "type": "string", "maxLength": 128 },
+        "targetReportId": { "type": "string", "maxLength": 128 },
+        "details": { "type": "string", "maxLength": 400 },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "adminUid", "adminEmail", "action", "targetUid", "targetReportId", "details", "createdAt"]
+    },
+    "SystemConfig": {
+      "title": "SystemConfig",
+      "description": "Global super-admin feature flags, branding, calls, messaging, media, moderation, maintenance mode, and AI routing limits.",
+      "type": "object",
+      "properties": {
+        "maintenanceMode": { "type": "boolean" },
+        "maintenanceMessage": { "type": "string", "minLength": 1, "maxLength": 400 },
+        "allowSignups": { "type": "boolean" },
+        "allowCalls": { "type": "boolean" },
+        "allowMediaUploads": { "type": "boolean" },
+        "allowAiAssistant": { "type": "boolean" },
+        "activeAiProvider": { "type": "string", "enum": ["auto_failover", "gemini", "groq", "openrouter"] },
+        "aiDailyLimit": { "type": "number" },
+        "platformName": { "type": "string", "minLength": 1, "maxLength": 40 },
+        "companyTagline": { "type": "string", "minLength": 1, "maxLength": 100 },
+        "supportEmail": { "type": "string", "maxLength": 160 },
+        "showWelcomeAdModal": { "type": "boolean" },
+        "allowGuestAccess": { "type": "boolean" },
+        "requireVerifiedEmailForChat": { "type": "boolean" },
+        "enforceAnnouncementConfirm": { "type": "boolean" },
+        "allowScreenShare": { "type": "boolean" },
+        "callMaxVideoKbps": { "type": "number" },
+        "callRingTimeoutSec": { "type": "number" },
+        "allowStatusUpdates": { "type": "boolean" },
+        "statusExpiryHours": { "type": "number" },
+        "maxGroupSize": { "type": "number" },
+        "allowDisappearingMessages": { "type": "boolean" },
+        "maxVoiceNoteSec": { "type": "number" },
+        "maxDocumentKb": { "type": "number" },
+        "allowAiInChatRead": { "type": "boolean" },
+        "allowAbuseReporting": { "type": "boolean" },
+        "playStartupSound": { "type": "boolean" },
+        "allowPolls": { "type": "boolean" },
+        "allowMessageEditing": { "type": "boolean" },
+        "allowMessageDeletion": { "type": "boolean" },
+        "maxPinnedChats": { "type": "number" },
+        "allowAiWebSearch": { "type": "boolean" },
+        "aiResponseStyle": { "type": "string", "enum": ["concise", "balanced", "detailed"] },
+        "allowVoiceNotes": { "type": "boolean" },
+        "allowForwarding": { "type": "boolean" },
+        "allowReactions": { "type": "boolean" },
+        "allowGroupCreation": { "type": "boolean" },
+        "allowAiSmartReplies": { "type": "boolean" },
+        "maxPollOptions": { "type": "number" },
+        "defaultDisappearingTimerSec": { "type": "number" },
+        "readOnlyMode": { "type": "boolean" },
+        "adminAiPreferredProvider": { "type": "string", "enum": ["auto", "gemini", "groq", "openrouter"] },
+        "allowAiReferenceImages": { "type": "boolean" },
+        "allowLinkPreviews": { "type": "boolean" },
+        "showTypingIndicators": { "type": "boolean" },
+        "showReadReceiptsGlobal": { "type": "boolean" },
+        "allowUserProfileEditing": { "type": "boolean" },
+        "maxMessageLength": { "type": "number" },
+        "slowModeSec": { "type": "number" },
+        "autoArchiveInactiveDays": { "type": "number" },
+        "globalBannerText": { "type": "string", "maxLength": 180 },
+        "globalBannerTone": { "type": "string", "enum": ["info", "warning", "success"] },
+        "allowChatExport": { "type": "boolean" },
+        "allowQuickReplies": { "type": "boolean" },
+        "allowVoiceNoteAutoPlay": { "type": "boolean" },
+        "maxQuickReplies": { "type": "number" },
+        "updatedBy": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["maintenanceMode", "maintenanceMessage", "allowSignups", "allowCalls", "allowMediaUploads", "allowAiAssistant", "activeAiProvider", "aiDailyLimit", "updatedBy", "updatedAt"]
+    },
+    "AiKnowledge": {
+      "title": "AiKnowledge",
+      "description": "Live supplementary instructions and release notes synced to ForTran AI.",
+      "type": "object",
+      "properties": {
+        "content": { "type": "string", "maxLength": 4000 },
+        "updatedBy": { "type": "string", "maxLength": 160 },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["content", "updatedBy", "updatedAt"]
+    },
+    "AiPermission": {
+      "title": "AiPermission",
+      "description": "Granular user-approved Forttran AI permission grant (read, draft, send) scoped to a single user and chat.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "chatId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "permissionType": {
+          "type": "string",
+          "enum": ["read", "draft", "send"]
+        },
+        "grantedAt": {
+          "type": "number"
+        },
+        "expiresAt": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["allowed", "denied", "used"]
+        },
+        "approvedBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "chatId", "permissionType", "grantedAt", "expiresAt", "status", "approvedBy", "createdAt", "updatedAt"]
+    },
+    "AiAuditLog": {
+      "title": "AiAuditLog",
+      "description": "Immutable Forttran AI permission and blocked-action audit trail.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "chatId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "action": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "permissionType": {
+          "type": "string",
+          "enum": ["read", "draft", "send", "blocked"]
+        },
+        "permissionId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 40
+        },
+        "details": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "userId", "chatId", "action", "permissionType", "permissionId", "status", "details", "createdAt"]
+    },
+    "StatusUpdate": {
+      "title": "StatusUpdate",
+      "description": "24-hour user status update shared with contacts and conversation peers.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "authorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "authorPhotoURL": {
+          "type": "string",
+          "maxLength": 65000
+        },
+        "text": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "bgColor": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 20
+        },
+        "imageUrl": {
+          "type": "string",
+          "maxLength": 260000
+        },
+        "visibility": {
+          "type": "string",
+          "enum": ["public", "contacts", "custom"]
+        },
+        "viewerUids": {
+          "type": "array",
+          "items": { "type": "string", "minLength": 1, "maxLength": 128 }
+        },
+        "seenBy": {
+          "type": "object"
+        },
+        "expiresAtMs": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["id", "authorUid", "authorName", "authorPhotoURL", "text", "bgColor", "imageUrl", "viewerUids", "expiresAtMs", "createdAt"]
+    },
+    "CallUsage": {
+      "title": "CallUsage",
+      "description": "Monthly voice/video call minute usage per user for provider routing.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "userId": { "type": "string", "minLength": 1, "maxLength": 128 },
+        "monthKey": { "type": "string", "minLength": 6, "maxLength": 16 },
+        "minutesUsed": { "type": "number" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["id", "userId", "monthKey", "minutesUsed", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/publicProfiles/{uid}": {
+      "schema": { "$ref": "#/entities/PublicProfile" },
+      "description": "Public chat user profiles without PII."
+    },
+    "/privateUsers/{uid}": {
+      "schema": { "$ref": "#/entities/PrivateUser" },
+      "description": "Private user account metadata and PII."
+    },
+    "/handles/{handleId}": {
+      "schema": { "$ref": "#/entities/HandleIndex" },
+      "description": "Unique lowercase handle lookup documents."
+    },
+    "/phoneIndex/{phoneHash}": {
+      "schema": { "$ref": "#/entities/PhoneIndex" },
+      "description": "Hashed phone number lookup documents for private phone discovery."
+    },
+    "/contacts/{ownerId}/entries/{contactUid}": {
+      "schema": { "$ref": "#/entities/ContactEntry" },
+      "description": "Per-user saved contact list."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/Chat" },
+      "description": "Chat room metadata."
+    },
+    "/chats/{chatId}/members/{memberUid}": {
+      "schema": { "$ref": "#/entities/ChatMember" },
+      "description": "Authoritative chat membership, roles, and read/typing state."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/Message" },
+      "description": "Chat messages, polls, voice notes, images, and encrypted payloads."
+    },
+    "/userChats/{uid}/inbox/{chatId}": {
+      "schema": { "$ref": "#/entities/InboxItem" },
+      "description": "Per-user chat list inbox summaries."
+    },
+    "/calls/{callId}": {
+      "schema": { "$ref": "#/entities/CallSession" },
+      "description": "Voice and video call signaling and recent call history."
+    },
+    "/calls/{callId}/callerCandidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/CallCandidate" },
+      "description": "Caller ICE candidates for WebRTC connection."
+    },
+    "/calls/{callId}/calleeCandidates/{candidateId}": {
+      "schema": { "$ref": "#/entities/CallCandidate" },
+      "description": "Callee ICE candidates for WebRTC connection."
+    },
+    "/reports/{reportId}": {
+      "schema": { "$ref": "#/entities/AbuseReport" },
+      "description": "Safety and abuse reports submitted by users for admin moderation."
+    },
+    "/admins/{uid}": {
+      "schema": { "$ref": "#/entities/AdminRole" },
+      "description": "Admin role assignment documents."
+    },
+    "/revoked_admins/{overrideId}": {
+      "schema": { "$ref": "#/entities/RevokedAdmin" },
+      "description": "Secondary admin revocation records managed exclusively by primary administrators."
+    },
+    "/announcements/{announcementId}": {
+      "schema": { "$ref": "#/entities/SystemAnnouncement" },
+      "description": "Platform-wide maintenance and broadcast announcements."
+    },
+    "/admin_audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AdminAuditLog" },
+      "description": "Immutable admin action audit trail."
+    },
+    "/system_config/{configId}": {
+      "schema": { "$ref": "#/entities/SystemConfig" },
+      "description": "Global platform configuration (/system_config/global) and live AI knowledge (/system_config/ai_knowledge) managed by administrators."
+    },
+    "/aiPermissions/{permId}": {
+      "schema": { "$ref": "#/entities/AiPermission" },
+      "description": "User-owned granular Forttran AI permissions for read, draft, and send actions."
+    },
+    "/aiAuditLogs/{logId}": {
+      "schema": { "$ref": "#/entities/AiAuditLog" },
+      "description": "Immutable per-user audit log of Forttran AI permission approvals, denials, sends, and Level-4 security blocks."
+    },
+    "/statuses/{statusId}": {
+      "schema": { "$ref": "#/entities/StatusUpdate" },
+      "description": "24-hour status updates shared publicly, with contacts, or selected viewers."
+    },
+    "/callUsage/{usageId}": {
+      "schema": { "$ref": "#/entities/CallUsage" },
+      "description": "Per-user monthly call minute usage tracking."
+    }
+  }
+}
