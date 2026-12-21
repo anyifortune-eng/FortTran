@@ -1,6 +1,7 @@
 import { useMemo, useRef, useState, type ChangeEvent, type KeyboardEvent, type RefObject } from 'react';
 import {
   BarChart3,
+  CalendarClock,
   Camera,
   FileText,
   Image as ImageIcon,
@@ -56,6 +57,7 @@ interface MessageInputProps {
   onKeyDown: (e: KeyboardEvent<HTMLTextAreaElement>) => void;
   onPickImage: (e: ChangeEvent<HTMLInputElement>) => void;
   onPickDocument: (e: ChangeEvent<HTMLInputElement>) => void;
+  onOpenSchedule?: () => void;
   onOpenPollModal: () => void;
   onSmartReplies: () => void;
   onRewrite: (tone: string) => void;
@@ -94,6 +96,7 @@ export function MessageInput({
   onKeyDown,
   onPickImage,
   onPickDocument,
+  onOpenSchedule,
   onOpenPollModal,
   onSmartReplies,
   onRewrite,
@@ -212,7 +215,7 @@ export function MessageInput({
       <input
         ref={docInputRef}
         type="file"
-        accept=".pdf,.txt,.doc,.docx,.csv,.json,.md"
+        accept=".pdf,.txt,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.csv,.json,.md,.zip,.rtf,.odt,video/*,audio/*"
         onChange={onPickDocument}
         className="hidden"
       />
@@ -323,7 +326,7 @@ export function MessageInput({
             className="w-full px-3.5 py-2.5 text-left flex items-center gap-3 text-sm text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] cursor-pointer"
           >
             <FileText className="w-4 h-4 text-[var(--accent-text)]" />
-            Document
+            Document, video or audio
           </button>
 
           {allowPolls && (
@@ -337,6 +340,20 @@ export function MessageInput({
             >
               <BarChart3 className="w-4 h-4 text-[var(--accent-text)]" />
               Poll
+            </button>
+          )}
+
+          {onOpenSchedule && (
+            <button
+              type="button"
+              onClick={() => {
+                onToggleAttachMenu();
+                onOpenSchedule();
+              }}
+              className="w-full px-3.5 py-2.5 text-left flex items-center gap-3 text-sm text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] cursor-pointer"
+            >
+              <CalendarClock className="w-4 h-4 text-[var(--accent-text)]" />
+              Schedule message
             </button>
           )}
 

@@ -25,8 +25,15 @@ import {
   blobToDataUrl,
   compressImageFile,
   formatDuration,
+  photoCompressionProfile,
   pickAudioMimeType,
 } from '../../lib/media';
+import { isFreeMediaHostConfigured, maxUploadBytesFor } from '../../lib/freeMediaHost';
+import { useDataSaver } from '../../lib/network';
+import { acceptPeer, addReminder, addScheduledMessage, removeScheduledMessage, useDeviceState } from '../../lib/deviceStore';
+import { isMessageRequest } from '../../lib/messageRequests';
+import { ScheduleMessageModal, RemindMeModal } from '../modals/ScheduleAndRemindModals';
+import { uploadChatFile } from '../../services/storageService';
 import { safeGetStorage, safeSetStorage } from '../../lib/safeStorage';
 import { loadQuickReplies, type QuickReplyItem } from '../../lib/quickReplies';
 import { playMessagePing } from '../../lib/sound';
@@ -193,6 +200,13 @@ export function ActiveChatPane({
 
   const [pendingAttachment, setPendingAttachment] = useState<PendingAttachmentState | null>(null);
   const [sendingMedia, setSendingMedia] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null);
+  const { active: dataSaverActive } = useDataSaver();
+  const deviceState = useDeviceState();
+  const [showScheduleModal, setShowScheduleModal] = useState(false);
+  const [remindTarget, setRemindTarget] = useState<ChatMessage | null>(null);
+  const [scheduleNotice, setScheduleNotice] = useState<string | null>(null);
+  const requestHidesReceipts = Boolean(uid && isMessageRequest(inboxItem, contacts, deviceState, uid));
   const [isRecording, setIsRecording] = useState(false);
   const [recordingSec, setRecordingSec] = useState(0);
 
@@ -651,14 +665,14 @@ export function ActiveChatPane({
 
       if (shouldMark) {
         lastMarkedMsgIdRef.current = latestMsgId;
-        void markChatAsRead(uid, chatId, effectiveReadReceipts);
+        void markChatAsRead(uid, chatId, effectiveReadReceipts && !requestHidesReceipts);
       }
     };
 
     syncRead();
     document.addEventListener('visibilitychange', syncRead);
     return () => document.removeEventListener('visibilitychange', syncRead);
-  }, [uid, chatId, inboxItem, latestMsgId, latestMsgSender, effectiveReadReceipts]);
+  }, [uid, chatId, inboxItem, latestMsgId, latestMsgSender, effectiveReadReceipts, requestHidesReceipts]);
 
   const clearedAtMs = chatId ? getClearedAt(chatId) : 0;
 
@@ -1114,6 +1128,70 @@ export function ActiveChatPane({
     }
   };
 
+  const compressPickedPhoto = (file: File) => {
+    const profileOpts = photoCompressionProfile({
+      hosted: isFreeMediaHostConfigured(),
+      dataSaver: dataSaverActive,
+    });
+    return compressImageFile(file, profileOpts.maxBytes, profileOpts.maxDimension);
+  };
+
+  const formatFileSize = (bytes: number) =>
+    bytes < 1024
+      ? `${bytes} B`
+      : bytes < 1024 * 1024
+        ? `${Math.round(bytes / 1024)} KB`
+        : `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+
+  /** Attach any non-photo file. Large files and videos are uploaded on send. */
+  const attachNonImageFile = async (file: File) => {
+    const mime = file.type || 'application/octet-stream';
+    const isVideo = mime.startsWith('video/');
+    const sizeLabel = formatFileSize(file.size);
+    const smallEnoughInline = file.size <= maxDocumentKb * 1024 && !isVideo;
+
+    if (!smallEnoughInline) {
+      const hosted = isFreeMediaHostConfigured();
+      const limit = hosted ? maxUploadBytesFor(mime) : 0;
+      if (!hosted) {
+        setAiError(
+          isVideo
+            ? 'Video sharing needs the free media host. Ask the app admin to add the Cloudinary keys.'
+            : `Files over ${maxDocumentKb} KB need the free media host. Ask the app admin to add the Cloudinary keys.`,
+        );
+        return;
+      }
+      if (file.size > limit) {
+        setAiError(`That file is ${sizeLabel}. The limit is ${formatFileSize(limit)}.`);
+        return;
+      }
+      setPendingAttachment({
+        kind: isVideo ? 'video' : 'document',
+        dataUrl: '',
+        mimeType: mime,
+        fileName: file.name,
+        fileSizeLabel: sizeLabel,
+        file,
+      });
+      textareaRef.current?.focus();
+      return;
+    }
+
+    try {
+      const dataUrl = await blobToDataUrl(file);
+      setPendingAttachment({
+        kind: 'document',
+        dataUrl,
+        mimeType: mime,
+        fileName: file.name,
+        fileSizeLabel: sizeLabel,
+      });
+      textareaRef.current?.focus();
+    } catch {
+      setAiError('Unable to read that file.');
+    }
+  };
+
   const handlePickImage = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     e.target.value = '';
@@ -1124,7 +1202,7 @@ export function ActiveChatPane({
     }
     setAiError(null);
     try {
-      const compressed = await compressImageFile(file);
+      const compressed = await compressPickedPhoto(file);
       setPendingAttachment({
         kind: 'image',
         dataUrl: compressed.dataUrl,
@@ -1145,25 +1223,7 @@ export function ActiveChatPane({
       return;
     }
     setAiError(null);
-    if (file.size > maxDocumentKb * 1024) {
-      setAiError(`Documents must be under ${maxDocumentKb} KB to send inline.`);
-      return;
-    }
-    try {
-      const dataUrl = await blobToDataUrl(file);
-      const sizeLabel =
-        file.size < 1024 ? `${file.size} B` : `${Math.round(file.size / 1024)} KB`;
-      setPendingAttachment({
-        kind: 'document',
-        dataUrl,
-        mimeType: file.type || 'application/octet-stream',
-        fileName: file.name,
-        fileSizeLabel: sizeLabel,
-      });
-      textareaRef.current?.focus();
-    } catch {
-      setAiError('Unable to read that document.');
-    }
+    await attachNonImageFile(file);
   };
 
   const activeDisappearingSec = systemConfig.allowDisappearingMessages
@@ -1189,7 +1249,7 @@ export function ActiveChatPane({
     setAiError(null);
     if (file.type.startsWith('image/')) {
       try {
-        const compressed = await compressImageFile(file);
+        const compressed = await compressPickedPhoto(file);
         setPendingAttachment({
           kind: 'image',
           dataUrl: compressed.dataUrl,
@@ -1201,25 +1261,7 @@ export function ActiveChatPane({
       }
       return;
     }
-    if (file.size > maxDocumentKb * 1024) {
-      setAiError(`Documents must be under ${maxDocumentKb} KB to send inline.`);
-      return;
-    }
-    try {
-      const dataUrl = await blobToDataUrl(file);
-      const sizeLabel =
-        file.size < 1024 ? `${file.size} B` : `${Math.round(file.size / 1024)} KB`;
-      setPendingAttachment({
-        kind: 'document',
-        dataUrl,
-        mimeType: file.type || 'application/octet-stream',
-        fileName: file.name,
-        fileSizeLabel: sizeLabel,
-      });
-      textareaRef.current?.focus();
-    } catch {
-      setAiError('Unable to read dropped file.');
-    }
+    await attachNonImageFile(file);
   };
 
   const handleDragOver = (e: DragEvent<HTMLElement>) => {
@@ -1388,6 +1430,10 @@ export function ActiveChatPane({
   const handleSend = async () => {
     if (!profile || !chatId) return;
     const text = draft.trim();
+    // Replying to someone accepts their message request.
+    if (inboxItem?.type === 'direct' && inboxItem.peerUid && (text || pendingAttachment)) {
+      acceptPeer(inboxItem.peerUid);
+    }
 
     if (pendingAttachment) {
       if (!systemConfig.allowMediaUploads) {
@@ -1411,8 +1457,9 @@ export function ActiveChatPane({
         : null;
       setReplyTo(null);
 
-      const docLabel = `${att.fileName || 'Document'} (${att.fileSizeLabel || ''})`;
+      const docLabel = `${att.kind === 'video' ? '🎬 ' : ''}${att.fileName || (att.kind === 'video' ? 'Video' : 'Document')} (${att.fileSizeLabel || ''})`;
       const optimisticText = att.kind === 'image' ? text : text ? `${docLabel}\n${text}` : docLabel;
+      const localPreviewUrl = att.file ? URL.createObjectURL(att.file) : att.dataUrl;
 
       setOptimisticMessages((prev) => [
         ...prev,
@@ -1424,7 +1471,7 @@ export function ActiveChatPane({
           senderPhotoURL: profile.photoURL,
           type: att.kind === 'image' ? 'image' : 'text',
           text: optimisticText,
-          mediaUrl: att.dataUrl,
+          mediaUrl: localPreviewUrl,
           mediaMime: att.mimeType,
           replyToId: activeReply?.id ?? '',
           replyToSenderName: activeReply?.senderName ?? '',
@@ -1460,12 +1507,25 @@ export function ActiveChatPane({
             expiresAtMs,
           });
         } else {
+          let finalUrl = att.dataUrl;
+          if (att.file) {
+            setUploadProgress(0);
+            finalUrl = await uploadChatFile({
+              chatId,
+              senderUid: profile.uid,
+              messageId: msgId,
+              file: att.file,
+              mime: att.mimeType,
+              fileName: att.fileName || 'file',
+              onProgress: (f) => setUploadProgress(f),
+            });
+          }
           await sendTextMessage({
             messageId: msgId,
             chatId,
             sender: profile,
             text: optimisticText,
-            mediaUrl: att.dataUrl,
+            mediaUrl: finalUrl,
             mediaMime: att.mimeType,
             members,
             peerUid: inboxItem?.peerUid,
@@ -1480,6 +1540,7 @@ export function ActiveChatPane({
         setAiError(err instanceof Error ? err.message : 'Failed to send attachment.');
       } finally {
         setSendingMedia(false);
+        setUploadProgress(null);
       }
       return;
     }
@@ -2104,6 +2165,9 @@ export function ActiveChatPane({
   );
 
   const peerTrulyOnline = isUserTrulyOnline(peerProfile, presenceNowMs);
+  const isRequestChat = Boolean(
+    profile && isMessageRequest(inboxItem, contacts, deviceState, profile.uid),
+  );
 
   let statusText = '';
   let statusHighlighted = false;
@@ -2419,7 +2483,9 @@ export function ActiveChatPane({
         allowReactions={systemConfig.allowReactions}
         allowLinkPreviews={systemConfig.allowLinkPreviews !== false}
         compactDensity={Boolean(settings.compactMessageDensity)}
-        autoDownloadMedia={settings.autoDownloadMedia !== false}
+        autoDownloadMedia={settings.autoDownloadMedia !== false && !dataSaverActive && !isRequestChat}
+        dataSaverActive={dataSaverActive}
+        onRemindMe={(m) => setRemindTarget(m)}
         autoPlayVoiceNoteId={
           systemConfig.allowVoiceNoteAutoPlay !== false && settings.autoPlayVoiceNotes !== false
             ? autoPlayVoiceNoteId
@@ -2572,7 +2638,50 @@ export function ActiveChatPane({
         </div>
       )}
 
-      {isPeerBlocked ? (
+      {isRequestChat && !isPeerBlocked ? (
+        <footer className="px-4 py-3.5 border-t border-[var(--border-hairline)] bg-[var(--surface-panel)] shrink-0 z-10 space-y-2.5">
+          <p className="text-xs text-[var(--text-secondary)] text-center leading-relaxed">
+            <span className="font-semibold text-[var(--text-primary)]">{inboxItem.title}</span> isn’t in
+            your contacts. They won’t see that you read their messages, and their photos and videos
+            stay hidden until you accept.
+          </p>
+          <div className="flex items-center justify-center gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                const peer = inboxItem.peerUid;
+                if (peer && !settings.blockedUids.includes(peer)) {
+                  void updateSettings({ blockedUids: [...settings.blockedUids, peer] });
+                }
+              }}
+              className="px-3.5 py-2 rounded-xl text-xs font-semibold text-red-600 bg-red-500/10 hover:bg-red-500/15 cursor-pointer"
+            >
+              Block
+            </button>
+            {systemConfig.allowAbuseReporting && (
+              <button
+                type="button"
+                onClick={() => {
+                  const lastFromPeer = [...messages]
+                    .reverse()
+                    .find((m) => m.senderId === inboxItem.peerUid && !m.isDeleted);
+                  if (lastFromPeer) setReportTargetMsg(lastFromPeer);
+                }}
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-[var(--text-primary)] bg-[var(--surface-elevated)] border border-[var(--border-hairline)] hover:bg-[var(--surface-subtle)] cursor-pointer"
+              >
+                Report
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => inboxItem.peerUid && acceptPeer(inboxItem.peerUid)}
+              className="px-4 py-2 rounded-xl text-xs font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)] cursor-pointer"
+            >
+              Accept
+            </button>
+          </div>
+        </footer>
+      ) : isPeerBlocked ? (
         <footer className="px-4 py-3 border-t border-[var(--border-hairline)] bg-[var(--surface-panel)] flex items-center justify-center shrink-0 z-10">
           <button
             type="button"
@@ -2607,6 +2716,50 @@ export function ActiveChatPane({
             onClearAttachment={() => setPendingAttachment(null)}
           />
 
+          {deviceState.scheduled.some((m) => m.chatId === chatId) && (
+            <div className="mx-3 mb-1.5 px-3 py-2 rounded-xl bg-[var(--accent-soft)] border border-[var(--accent)]/20 shrink-0 space-y-1">
+              {deviceState.scheduled
+                .filter((m) => m.chatId === chatId)
+                .sort((a, b) => a.sendAtMs - b.sendAtMs)
+                .map((m) => (
+                  <div key={m.id} className="flex items-center justify-between gap-2 text-[11.5px]">
+                    <span className="min-w-0 truncate text-[var(--text-primary)]">
+                      <span className="font-semibold text-[var(--accent-text)]">
+                        {m.status === 'failed' ? 'Failed · ' : ''}
+                        {new Date(m.sendAtMs).toLocaleString([], {
+                          weekday: 'short',
+                          hour: 'numeric',
+                          minute: '2-digit',
+                        })}
+                      </span>{' '}
+                      · {m.text}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => removeScheduledMessage(m.id)}
+                      className="shrink-0 text-[11px] font-semibold text-red-600 hover:underline cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                ))}
+            </div>
+          )}
+
+          {uploadProgress !== null && (
+            <div className="mx-3 mb-1.5 px-3 py-2 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border-hairline)] text-[11px] text-[var(--text-secondary)] shrink-0">
+              <div className="flex items-center justify-between mb-1">
+                <span>Uploading…</span>
+                <span className="font-mono-tabular">{Math.round(uploadProgress * 100)}%</span>
+              </div>
+              <div className="h-1.5 rounded-full bg-[var(--surface-subtle)] overflow-hidden">
+                <div
+                  className="h-full bg-[var(--accent)] transition-all"
+                  style={{ width: `${Math.max(3, Math.round(uploadProgress * 100))}%` }}
+                />
+              </div>
+            </div>
+          )}
           <MessageInput
             textareaRef={textareaRef}
             draft={draft}
@@ -2642,6 +2795,7 @@ export function ActiveChatPane({
             onKeyDown={handleKeyDown}
             onPickImage={(e) => void handlePickImage(e)}
             onPickDocument={(e) => void handlePickDocument(e)}
+            onOpenSchedule={() => setShowScheduleModal(true)}
             onOpenPollModal={() => setShowPollModal(true)}
             onSmartReplies={() => void handleSmartReplies()}
             onRewrite={(tone) => void handleRewrite(tone)}
@@ -2727,6 +2881,63 @@ export function ActiveChatPane({
           onRetryDecrypt={() => setFailedDecryptIds({})}
           onClose={() => setShowKeyBackupModal(false)}
         />
+      )}
+
+      {showScheduleModal && profile && chatId && inboxItem && (
+        <ScheduleMessageModal
+          initialText={draft}
+          onClose={() => setShowScheduleModal(false)}
+          onSchedule={(text, sendAtMs) => {
+            addScheduledMessage({
+              chatId,
+              chatTitle: inboxItem.title,
+              peerUid: inboxItem.peerUid || '',
+              memberUids: members.map((m) => m.uid),
+              text,
+              sendAtMs,
+            });
+            if (inboxItem.type === 'direct' && inboxItem.peerUid) acceptPeer(inboxItem.peerUid);
+            setShowScheduleModal(false);
+            setDraft('');
+            safeSetStorage(`fortran_draft_${profile.uid}_${chatId}`, '');
+            setScheduleNotice(
+              `Scheduled for ${new Date(sendAtMs).toLocaleString([], {
+                weekday: 'short',
+                hour: 'numeric',
+                minute: '2-digit',
+              })}`,
+            );
+            window.setTimeout(() => setScheduleNotice(null), 4000);
+          }}
+        />
+      )}
+
+      {remindTarget && chatId && inboxItem && (
+        <RemindMeModal
+          preview={resolveMessageText(remindTarget) || (remindTarget.type === 'image' ? 'Photo' : 'Message')}
+          onClose={() => setRemindTarget(null)}
+          onSet={(remindAtMs) => {
+            addReminder({
+              chatId,
+              chatTitle: inboxItem.title,
+              messageId: remindTarget.id,
+              preview: (resolveMessageText(remindTarget) || 'Message').slice(0, 140),
+              remindAtMs,
+            });
+            if (typeof Notification !== 'undefined' && Notification.permission === 'default') {
+              void Notification.requestPermission().catch(() => undefined);
+            }
+            setRemindTarget(null);
+            setScheduleNotice('Reminder set');
+            window.setTimeout(() => setScheduleNotice(null), 3000);
+          }}
+        />
+      )}
+
+      {scheduleNotice && (
+        <div className="fixed left-1/2 -translate-x-1/2 bottom-24 z-50 px-4 py-2 rounded-full bg-[var(--surface-elevated)] border border-[var(--border-hairline)] shadow-lg text-xs font-medium text-[var(--text-primary)]">
+          {scheduleNotice}
+        </div>
       )}
 
       {reportTargetMsg && (

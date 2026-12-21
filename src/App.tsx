@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { collection, limit, onSnapshot, orderBy, query } from 'firebase/firestore';
 import { LogOut, RefreshCw, ShieldBan, Wrench } from 'lucide-react';
 import { ActiveChatPane } from './components/chat/ActiveChatPane';
@@ -28,6 +28,8 @@ import {
 import { handleFirestoreError, OperationType } from './lib/firestoreError';
 import { capturePendingInviteFromUrl, clearPendingInvite } from './lib/inviteUrl';
 import { safeGetStorage, safeSetStorage } from './lib/safeStorage';
+import { seedAcceptedPeers, setDeviceStoreUser } from './lib/deviceStore';
+import { useBackgroundJobs } from './hooks/useBackgroundJobs';
 import { subscribeActiveAnnouncements } from './services/adminAndReportService';
 import {
   deleteChatFromInbox,
@@ -134,6 +136,12 @@ function ChatWorkspace() {
     retrySync,
   } = useAuth();
   const uid = profile?.uid ?? null;
+
+  useLayoutEffect(() => {
+    setDeviceStoreUser(uid);
+  }, [uid]);
+
+  const { dueReminders, dismissReminder } = useBackgroundJobs(profile);
 
   const [inbox, setInbox] = useState<InboxItem[]>(() => (uid ? (loadCachedInbox(uid) ?? []) : []));
   const [inboxLoading, setInboxLoading] = useState(false);
@@ -342,6 +350,10 @@ function ChatWorkspace() {
       q,
       (snap) => {
         const items = snap.docs.map((d) => d.data() as InboxItem);
+        if (!snap.metadata.fromCache) {
+          // First real sync on this device: existing chats are not "requests".
+          seedAcceptedPeers(items.filter((i) => i.type === 'direct').map((i) => i.peerUid));
+        }
         setInbox(items);
         saveCachedInbox(uid, items);
         setInboxLoading(false);
@@ -657,6 +669,7 @@ function ChatWorkspace() {
     ) : (
       <Sidebar
         items={inbox}
+        contacts={contacts}
         loading={inboxLoading}
         activeChatId={activeChatId}
         isAiActive={isAiActive}
@@ -723,6 +736,42 @@ function ChatWorkspace() {
       <Suspense fallback={null}>
         <CallOverlay />
       </Suspense>
+
+      {dueReminders.length > 0 && (
+        <div className="fixed top-3 left-1/2 -translate-x-1/2 z-[60] w-[min(92vw,380px)] space-y-2">
+          {dueReminders.map((r) => (
+            <div
+              key={r.id}
+              role="alert"
+              className="p-3 rounded-2xl bg-[var(--surface-elevated)] border border-[var(--accent)]/30 shadow-xl"
+            >
+              <p className="text-[11px] font-semibold text-[var(--accent-text)]">
+                Reminder · {r.chatTitle}
+              </p>
+              <p className="text-sm text-[var(--text-primary)] line-clamp-2 mt-0.5">{r.preview}</p>
+              <div className="flex justify-end gap-2 mt-2">
+                <button
+                  type="button"
+                  onClick={() => dismissReminder(r.id)}
+                  className="px-3 py-1.5 rounded-lg text-xs font-medium text-[var(--text-secondary)] hover:bg-[var(--surface-subtle)] cursor-pointer"
+                >
+                  Dismiss
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    dismissReminder(r.id);
+                    handleSelectChat(r.chatId);
+                  }}
+                  className="px-3 py-1.5 rounded-lg text-xs font-semibold text-white bg-[var(--accent)] hover:bg-[var(--accent-hover)] cursor-pointer"
+                >
+                  Open chat
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
 
       {showCommandPalette && (
         <Suspense fallback={null}>

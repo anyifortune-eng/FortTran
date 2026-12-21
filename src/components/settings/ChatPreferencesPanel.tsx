@@ -17,6 +17,62 @@ import {
   type QuickReplyItem,
 } from '../../lib/quickReplies';
 import type { ChatFontSize } from '../../types/chat';
+import { updateDeviceState, type DataSaverMode } from '../../lib/deviceStore';
+import { useDataSaver } from '../../lib/network';
+
+const DATA_SAVER_OPTIONS: { value: DataSaverMode; label: string; hint: string }[] = [
+  { value: 'auto', label: 'Auto', hint: 'Turns on by itself on mobile data, slow networks or when your phone’s data saver is on' },
+  { value: 'on', label: 'Always on', hint: 'Smallest photos, media loads only when you tap it' },
+  { value: 'off', label: 'Off', hint: 'Full quality everywhere' },
+];
+
+function DataSaverCard() {
+  const { active, mode, network } = useDataSaver();
+  const current = DATA_SAVER_OPTIONS.find((o) => o.value === mode) ?? DATA_SAVER_OPTIONS[0];
+  const networkLabel = !network.online
+    ? 'Offline: messages will send when you reconnect'
+    : network.saveData
+      ? 'Your phone’s data saver is on'
+      : network.type === 'cellular'
+        ? 'On mobile data'
+        : network.effectiveType
+          ? `Network speed: ${network.effectiveType.toUpperCase()}`
+          : 'Network type unknown';
+  return (
+    <div className="p-3.5 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] space-y-2.5">
+      <div className="flex items-center justify-between gap-2">
+        <p className="text-sm font-medium text-[var(--text-primary)]">Data saver</p>
+        <span
+          className={`text-[10.5px] font-semibold px-2 py-0.5 rounded-full ${
+            active
+              ? 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300'
+              : 'bg-[var(--surface-elevated)] text-[var(--text-muted)]'
+          }`}
+        >
+          {active ? 'Saving data now' : 'Not active'}
+        </span>
+      </div>
+      <div className="grid grid-cols-3 gap-1 p-1 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border-hairline)]">
+        {DATA_SAVER_OPTIONS.map((opt) => (
+          <button
+            key={opt.value}
+            type="button"
+            onClick={() => updateDeviceState((prev) => ({ ...prev, dataSaverMode: opt.value }))}
+            className={`px-2 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-colors ${
+              mode === opt.value
+                ? 'bg-[var(--accent)] text-white'
+                : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+            }`}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+      <p className="text-xs text-[var(--text-muted)]">{current.hint}</p>
+      <p className="text-[11px] text-[var(--text-muted)]">{networkLabel}</p>
+    </div>
+  );
+}
 
 interface ChatPreferencesPanelProps {
   onOpenAppearance: () => void;
@@ -195,6 +251,8 @@ export function ChatPreferencesPanel({ onOpenAppearance }: ChatPreferencesPanelP
           }
         />
       </div>
+
+      <DataSaverCard />
 
       <div className="p-3.5 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] flex items-center justify-between gap-3">
         <div className="min-w-0">

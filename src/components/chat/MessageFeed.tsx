@@ -28,6 +28,7 @@ interface MessageFeedProps {
   allowLinkPreviews?: boolean;
   compactDensity?: boolean;
   autoDownloadMedia?: boolean;
+  dataSaverActive?: boolean;
   autoPlayVoiceNoteId?: string | null;
   onVoiceNoteEnded?: (messageId: string) => void;
   onVoiceAutoPlayHandled?: (messageId: string) => void;
@@ -41,6 +42,7 @@ interface MessageFeedProps {
   onEdit: (msg: ChatMessage) => void;
   onForward: (msg: ChatMessage) => void;
   onPinMessage?: (msg: ChatMessage) => void;
+  onRemindMe?: (msg: ChatMessage) => void;
   onMessageInfo?: (msg: ChatMessage) => void;
   onOpenLightbox: (msg: ChatMessage) => void;
   onJumpToMessage: (messageId: string) => void;
@@ -78,6 +80,7 @@ export function MessageFeed({
   allowLinkPreviews = true,
   compactDensity = false,
   autoDownloadMedia = true,
+  dataSaverActive = false,
   autoPlayVoiceNoteId = null,
   onVoiceNoteEnded,
   onVoiceAutoPlayHandled,
@@ -91,6 +94,7 @@ export function MessageFeed({
   onEdit,
   onForward,
   onPinMessage,
+  onRemindMe,
   onMessageInfo,
   onOpenLightbox,
   onJumpToMessage,
@@ -254,6 +258,8 @@ export function MessageFeed({
                     allowLinkPreviews={allowLinkPreviews}
                     compactDensity={compactDensity}
                     autoDownloadMedia={autoDownloadMedia}
+                    dataSaverActive={dataSaverActive}
+                    onRemindMe={onRemindMe}
                     shouldAutoPlayVoice={Boolean(autoPlayVoiceNoteId && autoPlayVoiceNoteId === msg.id)}
                     onVoiceNoteEnded={onVoiceNoteEnded}
                     onVoiceAutoPlayHandled={onVoiceAutoPlayHandled}

@@ -1,5 +1,6 @@
 import { getDownloadURL, ref, uploadBytes } from 'firebase/storage';
 import { storage } from '../firebase';
+import { isFreeMediaHostConfigured, uploadToFreeHost } from '../lib/freeMediaHost';
 
 function dataUrlToBlob(dataUrl: string, fallbackMime: string): Blob {
   const commaIdx = dataUrl.indexOf(',');
@@ -45,6 +46,19 @@ export async function uploadChatMediaToStorage(params: {
     return mediaUrl;
   }
 
+  if (isFreeMediaHostConfigured()) {
+    try {
+      return await uploadToFreeHost({
+        file: dataUrlToBlob(mediaUrl, mediaMime),
+        mime: mediaMime,
+        folder: `forttran/chats/${chatId}`,
+        fileName: `${messageId}.${extensionForMime(mediaMime)}`,
+      });
+    } catch {
+      // fall through to Firebase Storage, then inline
+    }
+  }
+
   try {
     const ext = extensionForMime(mediaMime);
     const storagePath = `chats/${chatId}/${senderUid}/${messageId}.${ext}`;
@@ -77,6 +91,19 @@ export async function uploadStatusMediaToStorage(params: {
     return mediaUrl;
   }
 
+  if (isFreeMediaHostConfigured()) {
+    try {
+      return await uploadToFreeHost({
+        file: dataUrlToBlob(mediaUrl, mediaMime),
+        mime: mediaMime,
+        folder: `forttran/statuses/${authorUid}`,
+        fileName: `${statusId}.${extensionForMime(mediaMime)}`,
+      });
+    } catch {
+      // fall through
+    }
+  }
+
   try {
     const ext = extensionForMime(mediaMime);
     const storagePath = `statuses/${authorUid}/${statusId}.${ext}`;
@@ -95,4 +122,40 @@ export async function uploadStatusMediaToStorage(params: {
   } catch {
     return mediaUrl;
   }
+}
+
+/**
+ * Uploads a picked file (document, video, large photo) straight from the File
+ * object, without turning it into a huge data URL first. Returns a hosted URL.
+ * Throws when no host is available, so callers can fall back to the old
+ * small-inline path.
+ */
+export async function uploadChatFile(params: {
+  chatId: string;
+  senderUid: string;
+  messageId: string;
+  file: Blob;
+  mime: string;
+  fileName: string;
+  onProgress?: (fraction: number) => void;
+}): Promise<string> {
+  const { chatId, senderUid, messageId, file, mime, fileName, onProgress } = params;
+  if (isFreeMediaHostConfigured()) {
+    return uploadToFreeHost({
+      file,
+      mime,
+      folder: `forttran/chats/${chatId}`,
+      fileName,
+      onProgress,
+    });
+  }
+  const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_').slice(-80);
+  const storageRef = ref(storage, `chats/${chatId}/${senderUid}/${messageId}_${safeName}`);
+  const uploadPromise = uploadBytes(storageRef, file, { contentType: mime }).then(() =>
+    getDownloadURL(storageRef),
+  );
+  const timeoutPromise = new Promise<never>((_, reject) =>
+    window.setTimeout(() => reject(new Error('Storage upload timed out')), 15000),
+  );
+  return Promise.race([uploadPromise, timeoutPromise]);
 }

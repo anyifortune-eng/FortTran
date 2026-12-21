@@ -214,6 +214,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     typeof navigator === 'undefined' ? true : navigator.onLine,
   );
   const [isReconnecting, setIsReconnecting] = useState(false);
+  const syncFailuresRef = useRef(0);
   const [syncNonce, setSyncNonce] = useState(0);
   const [identityKeyStatus, setIdentityKeyStatus] = useState<
     'initializing' | 'synced' | 'mismatch'
@@ -408,7 +409,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
             allowSignups: initialConfig.allowSignups,
             isAdmin: adminFlag,
           }),
-          5000,
+          20000,
           'provisionUserAndSelfChat',
         );
         if (!active) return;
@@ -430,6 +431,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           checkIsPrimaryAdmin(null, firebaseUser.phoneNumber || result.phoneNumber);
 
         if (!active) return;
+        syncFailuresRef.current = 0;
         setIsReconnecting(false);
         setProfileState(result.profile);
         setPhoneNumberState(result.phoneNumber);
@@ -463,6 +465,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       } catch (err) {
         if (!active) return;
         const msg = err instanceof Error ? err.message : 'Unable to initialize your profile.';
+        console.warn('[FortTran] Profile sync failed:', msg);
         if (msg.includes('registrations are temporarily paused')) {
           await signOut(auth).catch(() => {});
           setUser(null);
@@ -470,7 +473,15 @@ export function AuthProvider({ children }: { children: ReactNode }) {
           setIsReconnecting(false);
           setAuthError(msg);
         } else {
-          setIsReconnecting(true);
+          // Slow networks are normal: retry quietly a couple of times before
+          // showing the "Sync interrupted" banner, and keep retrying after.
+          syncFailuresRef.current += 1;
+          const failures = syncFailuresRef.current;
+          if (failures >= 3) setIsReconnecting(true);
+          window.setTimeout(
+            () => setSyncNonce((n) => n + 1),
+            Math.min(60_000, 2_000 * 2 ** Math.min(failures, 5)),
+          );
           if (!cached) {
             const fallback = buildFallbackProfile(firebaseUser);
             const fallbackPrimary = isBootstrapAdminEmailSafe(

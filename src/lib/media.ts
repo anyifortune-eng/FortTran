@@ -97,10 +97,24 @@ export async function compressDataUrlImage(
 export async function compressImageFile(
   file: File,
   maxBytes = TARGET_DATA_URL_MAX,
+  maxDimension = 960,
 ): Promise<{ dataUrl: string; mimeType: string }> {
   if (!file.type.startsWith('image/')) {
     throw new Error('Please choose a valid image file.');
   }
   const rawUrl = await blobToDataUrl(file);
-  return compressDataUrlImage(rawUrl, maxBytes);
+  return compressDataUrlImage(rawUrl, maxBytes, maxDimension);
+}
+
+/**
+ * Picks photo compression for the situation: sharper photos when a media host
+ * is available and data saver is off, small ones otherwise.
+ */
+export function photoCompressionProfile(opts: {
+  hosted: boolean;
+  dataSaver: boolean;
+}): { maxBytes: number; maxDimension: number } {
+  if (opts.hosted && !opts.dataSaver) return { maxBytes: 1_400_000, maxDimension: 1920 };
+  if (opts.hosted && opts.dataSaver) return { maxBytes: 260_000, maxDimension: 1100 };
+  return { maxBytes: TARGET_DATA_URL_MAX, maxDimension: opts.dataSaver ? 800 : 960 };
 }

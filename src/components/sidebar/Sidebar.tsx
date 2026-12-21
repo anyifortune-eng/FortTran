@@ -1,8 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Archive, Lock, Megaphone, MessageSquarePlus, Phone, Sparkles, X } from 'lucide-react';
+import { Archive, Lock, Megaphone, MessageSquarePlus, Phone, ShieldQuestion, Sparkles, X } from 'lucide-react';
+import { useDeviceState } from '../../lib/deviceStore';
+import { isMessageRequest } from '../../lib/messageRequests';
+import { ChatFoldersModal } from '../modals/ChatFoldersModal';
 import { useAppearance } from '../../context/AppearanceContext';
 import { useAuth } from '../../context/AuthContext';
-import type { InboxFilter, InboxItem, SystemAnnouncement } from '../../types/chat';
+import type { ContactEntry, InboxFilter, InboxItem, SystemAnnouncement } from '../../types/chat';
 import { ChatListItem } from './ChatListItem';
 import { FilterPills } from './FilterPills';
 import { SearchBar } from './SearchBar';
@@ -11,6 +14,7 @@ import { FortTranLogo } from '../common/FortTranLogo';
 
 interface SidebarProps {
   items: InboxItem[];
+  contacts?: ContactEntry[];
   loading: boolean;
   activeChatId: string | null;
   isAiActive: boolean;
@@ -34,6 +38,7 @@ interface SidebarProps {
 
 export function Sidebar({
   items,
+  contacts = [],
   loading,
   activeChatId,
   isAiActive,
@@ -62,6 +67,21 @@ export function Sidebar({
   const [dismissedAnnIds, setDismissedAnnIds] = useState<string[]>([]);
   const [pinNotice, setPinNotice] = useState<string | null>(null);
   const [archiveClockMs, setArchiveClockMs] = useState(() => Date.now());
+  const [showFolders, setShowFolders] = useState(false);
+  const deviceState = useDeviceState();
+  const myUid = profile?.uid ?? '';
+  const isRequest = useCallback(
+    (item: InboxItem) => Boolean(myUid) && isMessageRequest(item, contacts, deviceState, myUid),
+    [contacts, deviceState, myUid],
+  );
+  const activeFolder = filter.startsWith('folder:')
+    ? deviceState.folders.find((f) => `folder:${f.id}` === filter) ?? null
+    : null;
+
+  // A deleted folder shouldn't leave the list stuck on an empty filter.
+  useEffect(() => {
+    if (filter.startsWith('folder:') && !activeFolder) onChangeFilter('all');
+  }, [filter, activeFolder, onChangeFilter]);
 
   const autoArchiveDays = Math.max(0, systemConfig.autoArchiveInactiveDays || 0);
   const autoArchiveMs = autoArchiveDays * 86_400_000;
@@ -95,22 +115,26 @@ export function Sidebar({
 
   const filteredItems = useMemo(() => {
     const q = search.trim().toLowerCase();
+    const matchesSearch = (item: InboxItem) =>
+      !q ||
+      item.title.toLowerCase().includes(q) ||
+      item.lastMessageText.toLowerCase().includes(q);
     return items
       .filter((item) => {
         const archived = isEffectivelyArchived(item);
+        const request = isRequest(item);
+        if (filter === 'requests') return request && matchesSearch(item);
+        if (request) return false;
         if (filter === 'archived') {
           if (!archived) return false;
         } else {
           if (archived) return false;
         }
+        if (activeFolder && !activeFolder.chatIds.includes(item.chatId)) return false;
         if (filter === 'unread' && item.unreadCount <= 0) return false;
         if (filter === 'favorites' && !isFavoriteChat(item.chatId)) return false;
         if (filter === 'groups' && item.type !== 'group') return false;
-        if (!q) return true;
-        return (
-          item.title.toLowerCase().includes(q) ||
-          item.lastMessageText.toLowerCase().includes(q)
-        );
+        return matchesSearch(item);
       })
       .sort((a, b) => {
         if (a.isPinned !== b.isPinned) return a.isPinned ? -1 : 1;
@@ -118,11 +142,23 @@ export function Sidebar({
         const tB = b.lastMessageAt?.toMillis() ?? 0;
         return tB - tA;
       });
-  }, [items, filter, search, isFavoriteChat, isEffectivelyArchived]);
+  }, [items, filter, search, isFavoriteChat, isEffectivelyArchived, isRequest, activeFolder]);
+
+  const requestItems = useMemo(() => items.filter((i) => isRequest(i)), [items, isRequest]);
+
+  const folderUnread = useMemo(() => {
+    const out: Record<string, number> = {};
+    for (const f of deviceState.folders) {
+      out[f.id] = items.filter(
+        (i) => f.chatIds.includes(i.chatId) && i.unreadCount > 0 && !isRequest(i),
+      ).length;
+    }
+    return out;
+  }, [deviceState.folders, items, isRequest]);
 
   const archivedCount = useMemo(
-    () => items.filter((item) => isEffectivelyArchived(item)).length,
-    [items, isEffectivelyArchived],
+    () => items.filter((item) => !isRequest(item) && isEffectivelyArchived(item)).length,
+    [items, isEffectivelyArchived, isRequest],
   );
 
   const filterCounts = useMemo(() => {
@@ -130,13 +166,13 @@ export function Sidebar({
     let favorites = 0;
     let groups = 0;
     for (const item of items) {
-      if (isEffectivelyArchived(item)) continue;
+      if (isEffectivelyArchived(item) || isRequest(item)) continue;
       if (item.unreadCount > 0) unread += 1;
       if (isFavoriteChat(item.chatId)) favorites += 1;
       if (item.type === 'group') groups += 1;
     }
     return { unread, favorites, groups };
-  }, [items, isFavoriteChat, isEffectivelyArchived]);
+  }, [items, isFavoriteChat, isEffectivelyArchived, isRequest]);
 
   return (
     <section
@@ -167,7 +203,26 @@ export function Sidebar({
           onOpenAi={onOpenAi}
           hasMatches={filteredItems.length > 0}
         />
-        <FilterPills filter={filter} onChangeFilter={onChangeFilter} counts={filterCounts} />
+        <FilterPills
+          filter={filter}
+          onChangeFilter={onChangeFilter}
+          counts={filterCounts}
+          folders={deviceState.folders}
+          folderUnread={folderUnread}
+          onManageFolders={() => setShowFolders(true)}
+        />
+        {filter === 'requests' && (
+          <div className="flex items-center justify-between gap-2 px-1">
+            <p className="text-xs font-semibold text-[var(--text-primary)]">Message requests</p>
+            <button
+              type="button"
+              onClick={() => onChangeFilter('all')}
+              className="text-xs font-medium text-[var(--accent-text)] cursor-pointer"
+            >
+              Back to chats
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Live System Announcement Banner (opens full reader on tap) */}
@@ -250,6 +305,33 @@ export function Sidebar({
           </p>
         )}
 
+        {filter === 'requests' && (
+          <p className="mx-3 mt-1 mb-1.5 px-3 py-2 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] text-[11px] text-[var(--text-muted)] leading-relaxed">
+            People not in your contacts land here. They can’t see that you read their messages,
+            and their media stays hidden until you accept.
+          </p>
+        )}
+
+        {filter === 'all' && !search.trim() && requestItems.length > 0 && (
+          <div className="px-2 mb-0.5">
+            <button
+              type="button"
+              onClick={() => onChangeFilter('requests')}
+              className="w-full px-3 py-2.5 rounded-xl flex items-center justify-between gap-3 hover:bg-[var(--surface-subtle)] transition-colors cursor-pointer"
+            >
+              <span className="flex items-center gap-3 min-w-0">
+                <span className="w-9 h-9 rounded-full flex items-center justify-center text-[var(--text-secondary)]">
+                  <ShieldQuestion className="w-4 h-4" />
+                </span>
+                <span className="text-sm font-medium text-[var(--text-primary)]">Message requests</span>
+              </span>
+              <span className="text-xs font-mono-tabular font-semibold text-[var(--accent-text)]">
+                {requestItems.length}
+              </span>
+            </button>
+          </div>
+        )}
+
         {filter === 'all' && !search.trim() && archivedCount > 0 && (
           <div className="px-2 mb-0.5">
             <button
@@ -325,11 +407,17 @@ export function Sidebar({
                       ? 'No groups yet'
                       : filter === 'archived'
                         ? 'No archived chats'
-                        : 'Start a conversation'}
+                        : filter === 'requests'
+                          ? 'No message requests'
+                          : activeFolder
+                            ? `“${activeFolder.name}” is empty`
+                            : 'Start a conversation'}
             </p>
             <p className="text-xs text-[var(--text-muted)] mb-5">
               {filter === 'favorites'
                 ? 'Open any chat menu and tap Add to Favorites.'
+                : activeFolder
+                  ? 'Tap the folder icon next to the filters to add chats.'
                 : 'Message anyone using their phone number, @handle, or invite link.'}
             </p>
             <div className="flex flex-wrap items-center justify-center gap-2">
@@ -401,6 +489,15 @@ export function Sidebar({
       >
         <MessageSquarePlus className="w-6 h-6" />
       </button>
+
+      {showFolders && (
+        <ChatFoldersModal
+          folders={deviceState.folders}
+          items={items}
+          onClose={() => setShowFolders(false)}
+          onOpenFolder={(id) => onChangeFilter(`folder:${id}`)}
+        />
+      )}
 
       {confirmDeleteItem && onDeleteChat && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">

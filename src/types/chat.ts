@@ -317,4 +317,11 @@ export interface StatusUpdateRecord {
   createdAt: Timestamp | null;
 }
 
-export type InboxFilter = 'all' | 'unread' | 'favorites' | 'groups' | 'archived';
+export type InboxFilter =
+  | 'all'
+  | 'unread'
+  | 'favorites'
+  | 'groups'
+  | 'archived'
+  | 'requests'
+  | `folder:${string}`;

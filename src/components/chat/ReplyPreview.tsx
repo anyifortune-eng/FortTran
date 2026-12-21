@@ -1,12 +1,14 @@
-import { FileText, X } from 'lucide-react';
+import { FileText, Film, X } from 'lucide-react';
 import type { ChatMessage } from '../../types/chat';
 
 export interface PendingAttachmentState {
-  kind: 'image' | 'document';
+  kind: 'image' | 'document' | 'video';
   dataUrl: string;
   mimeType: string;
   fileName?: string;
   fileSizeLabel?: string;
+  /** Original file, uploaded to the media host on send (large files, videos). */
+  file?: File;
 }
 
 interface ReplyPreviewProps {
@@ -37,14 +39,19 @@ export function ReplyPreview({
               />
             ) : (
               <div className="w-12 h-12 rounded-xl bg-[var(--accent-soft)] text-[var(--accent-text)] flex items-center justify-center shrink-0">
-                <FileText className="w-5 h-5" />
+                {pendingAttachment.kind === 'video' ? (
+                  <Film className="w-5 h-5" />
+                ) : (
+                  <FileText className="w-5 h-5" />
+                )}
               </div>
             )}
             <div className="min-w-0">
               <p className="text-xs font-semibold text-[var(--text-primary)] truncate">
                 {pendingAttachment.kind === 'image'
                   ? 'Photo ready to send'
-                  : pendingAttachment.fileName || 'Document ready'}
+                  : pendingAttachment.fileName ||
+                    (pendingAttachment.kind === 'video' ? 'Video ready' : 'Document ready')}
               </p>
               <p className="text-[11px] text-[var(--text-muted)] truncate">
                 {pendingAttachment.kind === 'image'

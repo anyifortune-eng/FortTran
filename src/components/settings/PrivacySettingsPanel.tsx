@@ -5,6 +5,43 @@ import { useAuth } from '../../context/AuthContext';
 import { db } from '../../firebase';
 import { safeGetStorage, safeSetStorage } from '../../lib/safeStorage';
 import type { PrivacyLevel, PublicProfile, UserSettings } from '../../types/chat';
+import { updateDeviceState, useDeviceState } from '../../lib/deviceStore';
+
+function MessageRequestsToggle() {
+  const { messageRequestsEnabled } = useDeviceState();
+  return (
+    <div className="p-3.5 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] flex items-center justify-between gap-3">
+      <div className="min-w-0">
+        <p className="text-sm font-medium text-[var(--text-primary)]">Message requests</p>
+        <p className="text-xs text-[var(--text-muted)] mt-0.5 leading-snug">
+          Chats from people not in your contacts go to a separate Requests list. No read receipts and
+          no media until you accept. Helps stop spam and scams.
+        </p>
+      </div>
+      <button
+        type="button"
+        role="switch"
+        aria-checked={messageRequestsEnabled}
+        aria-label="Toggle message requests"
+        onClick={() =>
+          updateDeviceState((prev) => ({
+            ...prev,
+            messageRequestsEnabled: !prev.messageRequestsEnabled,
+          }))
+        }
+        className={`relative w-11 h-6 rounded-full shrink-0 transition-colors cursor-pointer ${
+          messageRequestsEnabled ? 'bg-[var(--accent)]' : 'bg-black/20 dark:bg-white/20'
+        }`}
+      >
+        <span
+          className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform ${
+            messageRequestsEnabled ? 'translate-x-5' : 'translate-x-0'
+          }`}
+        />
+      </button>
+    </div>
+  );
+}
 
 const PRIVACY_OPTIONS: { value: PrivacyLevel; label: string }[] = [
   { value: 'everyone', label: 'Everyone' },
@@ -123,6 +160,8 @@ export function PrivacySettingsPanel({ onLockNow }: PrivacySettingsPanelProps) {
       {renderSelectRow('Profile photo', 'privacyPhoto', settings.privacyPhoto)}
       {renderSelectRow('About status', 'privacyAbout', settings.privacyAbout)}
       {renderSelectRow('Status updates', 'privacyStatus', settings.privacyStatus)}
+
+      <MessageRequestsToggle />
 
       {/* Read Receipts Toggle */}
       <div className="p-3.5 rounded-2xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] flex items-center justify-between gap-3">

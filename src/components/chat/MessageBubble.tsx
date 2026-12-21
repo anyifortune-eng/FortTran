@@ -1,14 +1,17 @@
 import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
+import { isFreeHostUrl, optimizedMediaUrl } from '../../lib/freeMediaHost';
 import {
   Ban,
   Check,
   CheckCheck,
   CheckSquare,
   ChevronDown,
+  BellRing,
   Clock,
   Copy,
   Download,
   FileText,
+  Film,
   Flame,
   Flag,
   Forward,
@@ -75,6 +78,7 @@ interface MessageBubbleProps {
   allowLinkPreviews?: boolean;
   compactDensity?: boolean;
   autoDownloadMedia?: boolean;
+  dataSaverActive?: boolean;
   shouldAutoPlayVoice?: boolean;
   onVoiceNoteEnded?: (messageId: string) => void;
   onVoiceAutoPlayHandled?: (messageId: string) => void;
@@ -85,6 +89,7 @@ interface MessageBubbleProps {
   onEdit: (msg: ChatMessage) => void;
   onForward: (msg: ChatMessage) => void;
   onPinMessage?: (msg: ChatMessage) => void;
+  onRemindMe?: (msg: ChatMessage) => void;
   onMessageInfo?: (msg: ChatMessage) => void;
   onOpenLightbox: (msg: ChatMessage) => void;
   onJumpToMessage: (messageId: string) => void;
@@ -438,6 +443,7 @@ export const MessageBubble = memo(function MessageBubble({
   allowLinkPreviews = true,
   compactDensity = false,
   autoDownloadMedia = true,
+  dataSaverActive = false,
   shouldAutoPlayVoice = false,
   onVoiceNoteEnded,
   onVoiceAutoPlayHandled,
@@ -448,6 +454,7 @@ export const MessageBubble = memo(function MessageBubble({
   onEdit,
   onForward,
   onPinMessage,
+  onRemindMe,
   onMessageInfo,
   onOpenLightbox,
   onJumpToMessage,
@@ -872,6 +879,20 @@ export const MessageBubble = memo(function MessageBubble({
                 </button>
               )}
 
+              {onRemindMe && !message.isDeleted && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowActions(false);
+                    onRemindMe(resolvedMessage);
+                  }}
+                  className="w-full px-3.5 py-2 text-left flex items-center gap-2.5 text-[var(--text-primary)] hover:bg-[var(--surface-subtle)] cursor-pointer"
+                >
+                  <BellRing className="w-4 h-4 text-[var(--text-muted)]" />
+                  Remind me
+                </button>
+              )}
+
               {onMessageInfo && !message.isDeleted && (
                 <button
                   type="button"
@@ -1051,8 +1072,13 @@ export const MessageBubble = memo(function MessageBubble({
                   className="block rounded-xl overflow-hidden bg-black/5 dark:bg-black/20 cursor-pointer"
                 >
                   <img
-                    src={message.mediaUrl}
+                    src={optimizedMediaUrl(message.mediaUrl, {
+                      width: dataSaverActive ? 480 : 1080,
+                      quality: dataSaverActive ? 'eco' : 'good',
+                    })}
                     alt={message.text || 'Shared photo'}
+                    loading="lazy"
+                    decoding="async"
                     className="max-h-[300px] w-full object-cover rounded-xl"
                   />
                 </button>
@@ -1119,11 +1145,77 @@ export const MessageBubble = memo(function MessageBubble({
                 {renderStatusTicks()}
               </div>
             </div>
+          ) : isDocumentMessage && message.mediaMime?.startsWith('video/') && message.mediaUrl ? (
+            <div className="min-w-[220px] max-w-[320px] space-y-1.5">
+              {autoDownloadMedia || isMine || mediaLoadedManually ? (
+                <video
+                  src={message.mediaUrl}
+                  controls
+                  playsInline
+                  preload={dataSaverActive ? 'none' : 'metadata'}
+                  poster={
+                    isFreeHostUrl(message.mediaUrl)
+                      ? optimizedMediaUrl(message.mediaUrl, { width: 480, quality: 'eco', poster: true })
+                      : undefined
+                  }
+                  className="w-full max-h-[320px] rounded-xl bg-black"
+                />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setMediaLoadedManually(true)}
+                  className="w-full px-4 py-6 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] flex flex-col items-center justify-center gap-1.5 text-[var(--text-secondary)] hover:text-[var(--accent-text)] cursor-pointer transition-colors"
+                >
+                  <Film className="w-6 h-6" />
+                  <span className="text-xs font-semibold">Tap to load video</span>
+                  <span className="text-[10.5px] text-[var(--text-muted)]">
+                    {dataSaverActive ? 'Data saver is on' : 'Auto-download is off'}
+                  </span>
+                </button>
+              )}
+              {resolvedText ? (
+                <p className="text-[12.5px] opacity-85 whitespace-pre-wrap break-words">
+                  {resolvedText.replace(/^🎬 /, '')}
+                </p>
+              ) : null}
+              <div className="flex items-center justify-end gap-1 select-none">
+                {isStarred && <Star className="w-3 h-3 fill-current opacity-70" aria-label="Starred" />}
+                <span className="text-[10.5px] font-mono-tabular opacity-75">
+                  {formatMessageTime(message.createdAt)}
+                </span>
+                {renderStatusTicks()}
+              </div>
+            </div>
+          ) : isDocumentMessage && message.mediaMime?.startsWith('audio/') && message.mediaUrl ? (
+            <div className="min-w-[220px] space-y-1.5">
+              {autoDownloadMedia || isMine || mediaLoadedManually ? (
+                <audio src={message.mediaUrl} controls preload="none" className="w-full" />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setMediaLoadedManually(true)}
+                  className="w-full px-3 py-2.5 rounded-xl bg-[var(--surface-subtle)] border border-[var(--border-hairline)] flex items-center gap-2 text-xs font-semibold text-[var(--text-secondary)] cursor-pointer"
+                >
+                  <Mic className="w-4 h-4" /> Tap to load audio
+                </button>
+              )}
+              {resolvedText ? (
+                <p className="text-[12.5px] opacity-85 whitespace-pre-wrap break-words">{resolvedText}</p>
+              ) : null}
+              <div className="flex items-center justify-end gap-1 select-none">
+                <span className="text-[10.5px] font-mono-tabular opacity-75">
+                  {formatMessageTime(message.createdAt)}
+                </span>
+                {renderStatusTicks()}
+              </div>
+            </div>
           ) : isDocumentMessage ? (
             <div className="min-w-[210px] space-y-1.5">
               <a
                 href={message.mediaUrl}
-                download={`document_${message.id}`}
+                download={message.mediaUrl?.startsWith('data:') ? `document_${message.id}` : undefined}
+                target={message.mediaUrl?.startsWith('data:') ? undefined : '_blank'}
+                rel="noopener noreferrer"
                 className={`flex items-center justify-between gap-3 p-2.5 rounded-xl transition-colors ${
                   isMine
                     ? 'bg-[var(--bubble-sent-chip)] hover:opacity-85 text-[var(--bubble-sent-text)]'
